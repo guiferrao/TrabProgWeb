@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editar Perfil</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-900">
+  <!-- Barra de Navegação -->
+  <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+    <a href="/videos" class="text-lg font-bold text-blue-600">Feed de Serviços</a>
+    <a href="/perfil" class="text-sm font-medium text-gray-600 hover:text-gray-900">← Voltar ao perfil</a>
+  </header>
+
+  <main class="max-w-xl mx-auto p-6">
+    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+      <h1 class="text-2xl font-bold text-gray-900 mb-6">Editar Perfil</h1>
+
+      <form action="/perfil/editar" method="POST" enctype="multipart/form-data" class="space-y-5">
+        {{ csrfField() }}
+
+        <!-- Foto de Perfil com Pré-visualização -->
+        <div class="flex items-center gap-5">
+          <div id="avatar-preview-container" class="w-20 h-20 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center shrink-0 border border-gray-200">
+            @if(user.avatarUrl)
+              <img id="avatar-preview" src="{{ user.avatarUrl }}" alt="Avatar" class="w-full h-full object-cover">
+            @else
+              <span id="avatar-initials" class="text-2xl font-bold text-blue-600 uppercase">
+                {{ user.initials }}
+              </span>
+              <img id="avatar-preview" src="" alt="Avatar" class="w-full h-full object-cover hidden">
+            @end
+          </div>
+
+          <div class="flex-1">
+            <label for="avatar" class="block text-sm font-medium text-gray-700 mb-1">
+              Foto de Perfil
+            </label>
+            <input
+              type="file"
+              id="avatar"
+              name="avatar"
+              accept="image/png, image/jpeg, image/webp"
+              class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            >
+            <p class="text-xs text-gray-400 mt-1">PNG, JPG ou WEBP (máx. 5MB)</p>
+            @inputError('avatar')
+              <p class="text-xs text-red-600 mt-1">{{ $messages.join(', ') }}</p>
+            @end
+          </div>
+        </div>
+
+        <!-- Nome Completo -->
+        <div>
+          <label for="fullName" class="block text-sm font-medium text-gray-700 mb-1">
+            Nome de Exibição
+          </label>
+          <input
+            type="text"
+            id="fullName"
+            name="fullName"
+            value="{{ old('fullName') ?? user.fullName ?? '' }}"
+            required
+            class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
+          >
+          @inputError('fullName')
+            <p class="text-xs text-red-600 mt-1">{{ $messages.join(', ') }}</p>
+          @end
+        </div>
+
+        <!-- Serviço Prestado (apenas para Prestadores de Serviços) -->
+        @if(user.isProvider)
+          <div>
+            <label for="serviceTitle" class="block text-sm font-medium text-gray-700 mb-1">
+              Serviço Prestado (Tag do Perfil)
+            </label>
+            <input
+              type="text"
+              id="serviceTitle"
+              name="serviceTitle"
+              value="{{ old('serviceTitle') ?? user.serviceTitle ?? '' }}"
+              placeholder="Ex: Designer Gráfico, Eletricista, Personal Trainer..."
+              class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
+            >
+            <p class="text-xs text-gray-400 mt-1">Substitui o selo padrão "Prestador de Serviços" no seu perfil.</p>
+            @inputError('serviceTitle')
+              <p class="text-xs text-red-600 mt-1">{{ $messages.join(', ') }}</p>
+            @end
+          </div>
+        @end
+
+        <!-- Bio -->
+        <div>
+          <label for="bio" class="block text-sm font-medium text-gray-700 mb-1">
+            Bio & Detalhes do Trabalho
+          </label>
+          <textarea
+            id="bio"
+            name="bio"
+            rows="4"
+            placeholder="Fale um pouco sobre você, sua experiência e como contratar seus serviços..."
+            class="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
+          >{{ old('bio') ?? user.bio ?? '' }}</textarea>
+          @inputError('bio')
+            <p class="text-xs text-red-600 mt-1">{{ $messages.join(', ') }}</p>
+          @end
+        </div>
+
+        <!-- Botões -->
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <a href="/perfil" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition">
+            Cancelar
+          </a>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const avatarInput = document.getElementById('avatar')
+    const avatarPreview = document.getElementById('avatar-preview')
+    const avatarInitials = document.getElementById('avatar-initials')
+
+    avatarInput.addEventListener('change', (event) => {
+      const file = event.target.files[0]
+      if (file) {
+        avatarPreview.src = URL.createObjectURL(file)
+        avatarPreview.classList.remove('hidden')
+        if (avatarInitials) {
+          avatarInitials.classList.add('hidden')
+        }
+      }
+    })
+  </script>
+</body>
+</html>

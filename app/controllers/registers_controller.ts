@@ -10,11 +10,15 @@ export default class RegistersController {
     async store({ request, response, auth }: HttpContext) {
         const payload = await request.validateUsing(signupValidator)
 
+        const isProvider = Boolean(payload.isProvider)
+
         const user = await User.create({
             fullName: payload.fullName,
             username: payload.username,
             email: payload.email,
             password: payload.password,
+            isProvider,
+             role: isProvider ? 'provider' : 'user',
         })
 
         await auth.use('web').login(user)

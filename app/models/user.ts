@@ -6,17 +6,7 @@ import { column, hasMany } from '@adonisjs/lucid/orm'
 import Video from '#models/video'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 
-/**
- * User model represents a user in the application.
- * It extends UserSchema and includes authentication capabilities
- * through the withAuthFinder mixin.
- */
 export default class User extends compose(UserSchema, withAuthFinder(hash)) {
-  /**
-   * Get the user's initials from their full name or email.
-   * Returns the first letter of first and last name if available,
-   * otherwise returns the first two characters of the email username.
-   */
   get initials() {
     const [first, last] = this.fullName ? this.fullName.split(' ') : this.email.split('@')
     if (first && last) {
@@ -32,6 +22,9 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   declare username: string | null
 
   @column()
+  declare avatarUrl: string | null
+
+  @column()
   declare bio: string | null
 
   @column()
@@ -39,4 +32,10 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
 
   @column()
   declare status: 'active' | 'suspended'
+
+  @column()
+  declare isProvider: boolean
+
+  @column()
+  declare serviceTitle: string | null
 }

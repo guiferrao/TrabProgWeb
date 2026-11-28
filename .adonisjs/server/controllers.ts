@@ -5,6 +5,7 @@
 
 export const controllers = {
   NewAccount: () => import('#controllers/new_account_controller'),
+  Profile: () => import('#controllers/profile_controller'),
   Registers: () => import('#controllers/registers_controller'),
   Session: () => import('#controllers/session_controller'),
   UsersAdmins: () => import('#controllers/users_admins_controller'),
