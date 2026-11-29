@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Meu Perfil - {{ user.fullName || user.username }}</title>
+  <title>{{ user.fullName || user.username }} - Perfil</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-gray-50 min-h-screen text-gray-900">
@@ -11,22 +11,31 @@
   <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
     <a href="/videos" class="text-lg font-bold text-blue-600">Feed de Serviços</a>
     <div class="flex items-center gap-4">
-      @if(user.isProvider)
-        <a href="/videos/enviar" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition">
-          + Enviar vídeo
+      @if(auth.user)
+        <a href="/mensagens" class="text-sm font-medium text-gray-700 hover:text-blue-600">Mensagens</a>
+        @if(auth.user.id !== user.id)
+          <a href="/perfil" class="text-sm font-medium text-gray-700 hover:text-blue-600">Meu Perfil</a>
+        @end
+        @if(auth.user.isProvider)
+          <a href="/videos/enviar" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition">
+            + Enviar vídeo
+          </a>
+        @end
+        <form action="/logout" method="POST" class="inline">
+          {{ csrfField() }}
+          <button type="submit" class="text-sm font-medium text-red-600 hover:underline">Sair</button>
+        </form>
+      @else
+        <a href="/" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition">
+          Entrar
         </a>
       @end
-      <form action="/logout" method="POST" class="inline">
-        {{ csrfField() }}
-        <button type="submit" class="text-sm font-medium text-red-600 hover:underline">Sair</button>
-      </form>
     </div>
   </header>
 
   <main class="max-w-4xl mx-auto p-6">
     <!-- Cartão de Informações do Perfil -->
     <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-6">
-      <!-- Foto de Perfil -->
       <div class="w-24 h-24 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center shrink-0 border border-gray-200">
         @if(user.avatarUrl)
           <img src="{{ user.avatarUrl }}" alt="Foto de {{ user.username }}" class="w-full h-full object-cover">
@@ -37,7 +46,6 @@
         @end
       </div>
 
-      <!-- Dados e Bio/Serviço -->
       <div class="flex-1 w-full text-center sm:text-left">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -51,14 +59,15 @@
             @end
           </div>
 
-          <a href="/perfil/editar" class="inline-flex items-center justify-center bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition shadow-sm">
-            Editar Perfil
-          </a>
+          @if(auth.user && auth.user.id === user.id)
+            <a href="/perfil/editar" class="inline-flex items-center justify-center bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition shadow-sm">
+              Editar Perfil
+            </a>
+          @end
         </div>
 
         <p class="text-sm text-gray-500 font-medium mt-0.5">&#64;{{ user.username }}</p>
 
-        <!-- Bio / Descrição -->
         <div class="mt-4 p-3.5 bg-gray-50 rounded-lg border border-gray-100">
           <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">
             Bio & Descrição
@@ -67,7 +76,7 @@
             <p class="text-sm text-gray-700 whitespace-pre-line">{{ user.bio }}</p>
           @else
             <p class="text-sm text-gray-400 italic">
-              Nenhuma descrição de bio cadastrada ainda.
+              Nenhuma descrição cadastrada ainda.
             </p>
           @end
         </div>
@@ -97,22 +106,26 @@
                   @end
                 </div>
 
-                <form action="/videos/{{ video.id }}/delete" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este vídeo?')">
-                  {{ csrfField() }}
-                  <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded transition">
-                    Excluir
-                  </button>
-                </form>
+                @if(auth.user && (auth.user.id === user.id || auth.user.role === 'admin'))
+                  <form action="/videos/{{ video.id }}/delete" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este vídeo?')">
+                    {{ csrfField() }}
+                    <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded transition">
+                      Excluir
+                    </button>
+                  </form>
+                @end
               </div>
             </div>
           @end
         </div>
       @else
         <div class="bg-white rounded-lg border border-gray-200 p-8 text-center">
-          <p class="text-sm text-gray-500">Ainda não publicaste nenhum vídeo.</p>
-          @if(user.isProvider)
+          <p class="text-sm text-gray-500">
+            {{ auth.user && auth.user.id === user.id ? 'Você ainda não publicou nenhum vídeo.' : 'Este usuário ainda não publicou nenhum vídeo.' }}
+          </p>
+          @if(auth.user && auth.user.id === user.id && user.isProvider)
             <a href="/videos/enviar" class="inline-block mt-3 text-sm font-medium text-blue-600 hover:underline">
-              Publicar o meu primeiro vídeo
+              Publicar meu primeiro vídeo
             </a>
           @end
         </div>

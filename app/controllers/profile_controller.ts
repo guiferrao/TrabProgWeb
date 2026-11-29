@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { randomUUID } from 'node:crypto'
 import { updateProfileValidator } from '#validators/profile'
 import type { HttpContext } from '@adonisjs/core/http'
+import User from '#models/user'
 
 export default class ProfilesController {
   async me({ auth, view }: HttpContext) {
@@ -44,5 +45,16 @@ export default class ProfilesController {
     await user.save()
 
     return response.redirect('/perfil')
+  }
+
+  async show({ params, view }: HttpContext) {
+    const user = await User.query()
+      .where('username', params.username)
+      .preload('videos', (query) => {
+        query.orderBy('createdAt', 'desc')
+      })
+      .firstOrFail()
+
+    return view.render('pages/profile/show', { user })
   }
 }

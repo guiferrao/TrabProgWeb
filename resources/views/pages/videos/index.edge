@@ -81,9 +81,12 @@
     <!-- Grelha de Vídeos -->
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
       @each(video in videos)
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
-          <a href="/videos/{{ video.id }}" class="block relative bg-black h-96">
-            <video src="{{ video.videoUrl }}" class="w-full h-full object-cover pointer-events-none"></video>
+        <div class="video-card bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+          <a href="/videos/{{ video.id }}" class="block relative bg-black h-96 group">
+            <video src="{{ video.videoUrl }}" class="w-full h-full object-cover pointer-events-none" muted loop playsinline preload="metadata"></video>
+            <span class="preview-badge hidden absolute top-3 right-3 bg-black/70 text-white text-[11px] font-medium px-2 py-0.5 rounded-full">
+              ▶ Prévia
+            </span>
           </a>
           
           <!-- Informações do Vídeo -->
@@ -93,7 +96,16 @@
             <p class="text-xs text-gray-500 mb-4 line-clamp-2">{{ video.description }}</p>
             
             <div class="mt-auto pt-3 border-t border-gray-100 flex justify-between items-center text-xs text-gray-500">
-              <span>Por: <strong>{{ video.user ? video.user.fullName : 'Anônimo' }}</strong></span>
+              <span>
+                Por:
+                @if(video.user && video.user.username)
+                  <a href="/perfil/{{ video.user.username }}" class="font-bold text-gray-800 hover:text-blue-600 hover:underline">
+                    {{ video.user.fullName || video.user.username }}
+                  </a>
+                @else
+                  <strong>{{ video.user ? video.user.fullName : 'Anônimo' }}</strong>
+                @end
+              </span>
               <span>👁️ {{ video.views }} visualizações</span>
             </div>
           </div>
@@ -113,4 +125,25 @@
   </div>
 
 </body>
+<script>
+    document.querySelectorAll('.video-card').forEach((card) => {
+      const video = card.querySelector('video')
+      const badge = card.querySelector('.preview-badge')
+
+      card.addEventListener('mouseenter', () => {
+        if (video) {
+          video.play().catch(() => {})
+          if (badge) badge.classList.remove('hidden')
+        }
+      })
+
+      card.addEventListener('mouseleave', () => {
+        if (video) {
+          video.pause()
+          video.currentTime = 0
+          if (badge) badge.classList.add('hidden')
+        }
+      })
+    })
+  </script>
 </html>

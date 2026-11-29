@@ -50,6 +50,7 @@ router
 
 router.get('/videos', [VideosController, 'index'])
 router.get('/videos/:id', [VideosController, 'show'])
+router.get('/perfil/:username', [ProfilesController, 'show']).as('profile.show')
 
 router
   .group(() => {

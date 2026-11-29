@@ -57,26 +57,45 @@
       <div class="mt-4 pt-4 border-t border-gray-700">
         <p class="text-xs text-gray-400 mb-3 font-medium uppercase tracking-wider">Publicado por:</p>
         
-        <div class="flex items-center gap-4 bg-gray-900/80 p-4 rounded-xl border border-gray-700">
-          <div class="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow overflow-hidden shrink-0">
-            @if(video.user && video.user.avatarUrl)
-              <img src="{{ video.user.avatarUrl }}" alt="Avatar" class="w-full h-full object-cover">
-            @else
-              {{ video.user ? video.user.initials : 'US' }}
-            @end
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-bold text-white text-base">{{ video.user ? video.user.fullName : 'Prestador' }}</h3>
-              @if(video.user && video.user.serviceTitle)
-                <span class="text-[11px] bg-blue-600/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full font-medium">
-                  {{ video.user.serviceTitle }}
-                </span>
-              @end
+        @if(video.user && video.user.username)
+          <a href="/perfil/{{ video.user.username }}" class="group flex items-center justify-between bg-gray-900/80 hover:bg-gray-900 p-4 rounded-xl border border-gray-700 hover:border-blue-500/50 transition">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow overflow-hidden shrink-0">
+                @if(video.user.avatarUrl)
+                  <img src="{{ video.user.avatarUrl }}" alt="Avatar" class="w-full h-full object-cover">
+                @else
+                  {{ video.user.initials }}
+                @end
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-bold text-white group-hover:text-blue-400 transition text-base">
+                    {{ video.user.fullName || video.user.username }}
+                  </h3>
+                  @if(video.user.serviceTitle)
+                    <span class="text-[11px] bg-blue-600/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full font-medium">
+                      {{ video.user.serviceTitle }}
+                    </span>
+                  @end
+                </div>
+                <p class="text-xs text-gray-400">&#64;{{ video.user.username }}</p>
+              </div>
             </div>
-            <p class="text-xs text-gray-400">&#64;{{ video.user ? video.user.username : '' }}</p>
+
+            <span class="text-xs font-medium text-gray-400 group-hover:text-blue-400 transition">
+              Ver perfil →
+            </span>
+          </a>
+        @else
+          <div class="flex items-center gap-4 bg-gray-900/80 p-4 rounded-xl border border-gray-700">
+            <div class="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow shrink-0">
+              US
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base">{{ video.user ? video.user.fullName : 'Prestador' }}</h3>
+            </div>
           </div>
-        </div>
+        @end
 
         <!-- Formulário de Contratação / Mensagem Direta -->
         @if(auth.user && video.user && auth.user.id !== video.user.id)
