@@ -34,6 +34,7 @@ router
     router.get('/perfil', [ProfilesController, 'me']).as('profile.me')
     router.get('/perfil/editar', [ProfilesController, 'edit']).as('profile.edit')
     router.post('/perfil/editar', [ProfilesController, 'update']).as('profile.update')
+    router.post('/videos/:id/delete', [VideosController, 'destroy']).as('videos.destroy')
   })
   .use(middleware.auth())
 
@@ -47,6 +48,10 @@ router
 router.get('/videos', [VideosController, 'index'])
 router.get('/videos/:id', [VideosController, 'show'])
 
-router.get('/admin/videos', [VideosController, 'adminIndex'])
-router.post('/admin/videos/:id/delete', [VideosController, 'destroy'])
-router.get('/admin/users', [UsersAdminController, 'index'])
+router
+  .group(() => {
+    router.get('/admin/videos', [VideosController, 'adminIndex'])
+    router.post('/admin/videos/:id/delete', [VideosController, 'destroy']).as('admin.videos.destroy')
+    router.get('/admin/users', [UsersAdminController, 'index'])
+  })
+  .use([middleware.auth(), middleware.admin()])

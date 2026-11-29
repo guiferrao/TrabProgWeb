@@ -1,6 +1,7 @@
 import Video from '#models/video'
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
+import { unlink } from 'node:fs/promises'
 
 export default class VideosController {
   async create({ view }: HttpContext) {
@@ -71,10 +72,26 @@ export default class VideosController {
     return view.render('pages/admin/videos', { videos })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ params, auth, response, request }: HttpContext) {
+    const user = auth.user!
     const video = await Video.findOrFail(params.id)
 
+    if (video.userId !== user.id && user.role !== 'admin') {
+      return response.redirect('/videos')
+    }
+
+    if (video.videoUrl) {
+      const relativePath = video.videoUrl.replace(/^\//, '')
+      await unlink(app.makePath('public', relativePath)).catch(() => {})
+    }
+
     await video.delete()
-    return response.redirect('/admin/videos')
+
+    const referer = request.header('referer') || ''
+    if (referer.includes('/admin')) {
+      return response.redirect('/admin/videos')
+    }
+
+    return response.redirect('/perfil')
   }
 }

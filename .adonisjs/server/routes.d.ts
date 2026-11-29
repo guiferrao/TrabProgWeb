@@ -13,12 +13,13 @@ export type ScannedRoutes = {
     'profile.me': { paramsTuple?: []; params?: {} }
     'profile.edit': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
+    'videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.store': { paramsTuple?: []; params?: {} }
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'videos.admin_index': { paramsTuple?: []; params?: {} }
-    'videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users_admin.index': { paramsTuple?: []; params?: {} }
   }
   GET: {
@@ -50,8 +51,9 @@ export type ScannedRoutes = {
     'registers.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
-    'videos.store': { paramsTuple?: []; params?: {} }
     'videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'videos.store': { paramsTuple?: []; params?: {} }
+    'admin.videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {
