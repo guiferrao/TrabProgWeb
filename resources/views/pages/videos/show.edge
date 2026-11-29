@@ -23,16 +23,27 @@
       </div>
     </div>
 
-    <!-- Lado Direito: Detalhes do Vídeo e do Prestador (Estilo LinkedIn/Perfil) -->
+    <!-- Lado Direito: Detalhes do Vídeo, Prestador e Formulário de Proposta -->
     <div class="w-full md:w-1/2 p-6 flex flex-col justify-between">
       
       <div>
-        <!-- Categoria e Visibilidade -->
+        <!-- Categoria, Visualizações e Excluir (se dono/admin) -->
         <div class="flex justify-between items-center mb-4">
           <span class="text-xs font-semibold px-3 py-1 bg-blue-600/20 text-blue-400 rounded-full uppercase tracking-wider">
             {{ video.category }}
           </span>
-          <span class="text-xs text-gray-400">👁️ {{ video.views }} visualizações</span>
+
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-400">👁️ {{ video.views }} visualizações</span>
+            @if(auth.user && (auth.user.id === video.userId || auth.user.role === 'admin'))
+              <form action="/videos/{{ video.id }}/delete" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este vídeo?')">
+                {{ csrfField() }}
+                <button type="submit" class="text-xs font-medium text-red-400 hover:text-red-300">
+                  Excluir
+                </button>
+              </form>
+            @end
+          </div>
         </div>
 
         <!-- Título e Descrição -->
@@ -42,19 +53,77 @@
         </p>
       </div>
 
-      <!-- Card do Prestador de Serviços (Estilo LinkedIn) -->
-      <div class="mt-6 pt-6 border-t border-gray-700">
+      <!-- Card do Prestador de Serviços + Envio de Proposta -->
+      <div class="mt-4 pt-4 border-t border-gray-700">
         <p class="text-xs text-gray-400 mb-3 font-medium uppercase tracking-wider">Publicado por:</p>
+        
         <div class="flex items-center gap-4 bg-gray-900/80 p-4 rounded-xl border border-gray-700">
-          <!-- Iniciais do avatar -->
-          <div class="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow">
-            {{ video.user ? video.user.initials : 'US' }}
+          <div class="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow overflow-hidden shrink-0">
+            @if(video.user && video.user.avatarUrl)
+              <img src="{{ video.user.avatarUrl }}" alt="Avatar" class="w-full h-full object-cover">
+            @else
+              {{ video.user ? video.user.initials : 'US' }}
+            @end
           </div>
           <div>
-            <h3 class="font-bold text-white text-base">{{ video.user ? video.user.fullName : 'Prestador' }}</h3>
-            <p class="text-xs text-gray-400">{{ video.user ? video.user.username : '' }}</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-bold text-white text-base">{{ video.user ? video.user.fullName : 'Prestador' }}</h3>
+              @if(video.user && video.user.serviceTitle)
+                <span class="text-[11px] bg-blue-600/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full font-medium">
+                  {{ video.user.serviceTitle }}
+                </span>
+              @end
+            </div>
+            <p class="text-xs text-gray-400">&#64;{{ video.user ? video.user.username : '' }}</p>
           </div>
         </div>
+
+        <!-- Formulário de Contratação / Mensagem Direta -->
+        @if(auth.user && video.user && auth.user.id !== video.user.id)
+          <form action="/mensagens" method="POST" class="mt-4 bg-gray-900/80 p-4 rounded-xl border border-gray-700 space-y-3">
+            {{ csrfField() }}
+            <input type="hidden" name="receiverId" value="{{ video.user.id }}">
+            <input type="hidden" name="videoId" value="{{ video.id }}">
+
+            <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider">
+              Contratar ou Enviar Proposta
+            </p>
+
+            <div>
+              <input
+                type="text"
+                name="subject"
+                value="Interesse no serviço: {{ video.title }}"
+                required
+                placeholder="Assunto da mensagem"
+                class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+            </div>
+
+            <div>
+              <textarea
+                name="content"
+                rows="3"
+                required
+                placeholder="Descreva o que você precisa, prazos ou tire suas dúvidas..."
+                class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow"
+            >
+              Enviar Proposta
+            </button>
+          </form>
+        @elseif(!auth.user)
+          <div class="mt-4 bg-gray-900/60 p-3.5 rounded-xl border border-gray-700 text-center">
+            <a href="/" class="text-xs font-semibold text-blue-400 hover:underline">
+              Entre na sua conta para enviar uma proposta a este prestador
+            </a>
+          </div>
+        @end
       </div>
 
     </div>

@@ -19,6 +19,12 @@
 
       <div class="flex items-center gap-3">
         @if(auth.user)
+          <!-- Link para Caixa de Entrada / Mensagens -->
+          <a href="/mensagens" class="flex items-center gap-1.5 bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 font-medium px-3.5 py-2 rounded-lg transition text-sm shadow-sm">
+            <span>💬</span>
+            <span>Mensagens</span>
+          </a>
+
           <!-- Link para Meu Perfil -->
           <a href="/perfil" class="flex items-center gap-2 bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 font-medium px-3.5 py-2 rounded-lg transition text-sm shadow-sm">
             <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center">
@@ -49,7 +55,7 @@
       </div>
     </div>
 
-    <!-- Barra de Pesquisa Longa (Estilo da referência) -->
+    <!-- Barra de Pesquisa Longa -->
     <div class="mb-8">
       <form action="/videos" method="GET" class="flex items-center gap-3 w-full">
         <div class="relative flex-grow">
@@ -78,7 +84,7 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
           <a href="/videos/{{ video.id }}" class="block relative bg-black h-96">
             <video src="{{ video.videoUrl }}" class="w-full h-full object-cover pointer-events-none"></video>
-        </a>
+          </a>
           
           <!-- Informações do Vídeo -->
           <div class="p-4 flex flex-col flex-grow">
@@ -103,6 +109,8 @@
         @end
       </div>
     @end
+
+  </div>
 
 </body>
 </html>

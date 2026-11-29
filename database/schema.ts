@@ -7,6 +7,29 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class MessageSchema extends BaseModel {
+  static $columns = ['content', 'createdAt', 'id', 'isRead', 'receiverId', 'senderId', 'subject', 'updatedAt', 'videoId'] as const
+  $columns = MessageSchema.$columns
+  @column()
+  declare content: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isRead: boolean
+  @column()
+  declare receiverId: number
+  @column()
+  declare senderId: number
+  @column()
+  declare subject: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare videoId: number | null
+}
+
 export class UserSchema extends BaseModel {
   static $columns = ['avatarUrl', 'bio', 'createdAt', 'email', 'fullName', 'id', 'isProvider', 'password', 'role', 'serviceTitle', 'status', 'updatedAt', 'username'] as const
   $columns = UserSchema.$columns

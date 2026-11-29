@@ -15,6 +15,7 @@ const RegistersController = () => import('#controllers/registers_controller')
 const VideosController = () => import('#controllers/videos_controller')
 const UsersAdminController = () => import('#controllers/users_admins_controller')
 const ProfilesController = () => import('#controllers/profile_controller')
+const MessagesController = () => import('#controllers/messages_controller')
 
 router.get('/', [controllers.Session, 'create']).as('home')
 
@@ -35,6 +36,8 @@ router
     router.get('/perfil/editar', [ProfilesController, 'edit']).as('profile.edit')
     router.post('/perfil/editar', [ProfilesController, 'update']).as('profile.update')
     router.post('/videos/:id/delete', [VideosController, 'destroy']).as('videos.destroy')
+    router.get('/mensagens', [MessagesController, 'index']).as('messages.index')
+    router.post('/mensagens', [MessagesController, 'store']).as('messages.store')
   })
   .use(middleware.auth())
 
