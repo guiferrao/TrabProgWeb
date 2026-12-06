@@ -1,4 +1,4 @@
-# RuralStream — Trabalho de Desenvolvimento Web
+# Tinkedin — Trabalho de Desenvolvimento Web
 
 Plataforma de compartilhamento de vídeos em formato vertical focada em conectar prestadores de serviços e clientes, desenvolvida com **AdonisJS 6**, **TypeScript**, **Edge.js**, **Tailwind CSS**, **Lucid ORM** e **SQLite**.
 
