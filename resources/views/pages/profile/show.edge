@@ -1,48 +1,12 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ user.fullName || user.username }} - Perfil</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-50 min-h-screen text-gray-900">
-  <!-- Barra de Navegação -->
-  <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-    <a href="/videos" class="text-lg font-bold text-blue-600">Feed de Serviços</a>
-    <div class="flex items-center gap-4">
-      @if(auth.user)
-        <a href="/mensagens" class="text-sm font-medium text-gray-700 hover:text-blue-600">Mensagens</a>
-        @if(auth.user.id !== user.id)
-          <a href="/perfil" class="text-sm font-medium text-gray-700 hover:text-blue-600">Meu Perfil</a>
-        @end
-        @if(auth.user.isProvider)
-          <a href="/videos/enviar" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition">
-            + Enviar vídeo
-          </a>
-        @end
-        <form action="/logout" method="POST" class="inline">
-          {{ csrfField() }}
-          <button type="submit" class="text-sm font-medium text-red-600 hover:underline">Sair</button>
-        </form>
-      @else
-        <a href="/" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition">
-          Entrar
-        </a>
-      @end
-    </div>
-  </header>
-
-  <main class="max-w-4xl mx-auto p-6">
+@component('components/layouts/main', { title: (user.fullName || user.username) + ' - Perfil' })
+  <div class="max-w-4xl mx-auto p-6">
     <!-- Cartão de Informações do Perfil -->
     <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-6">
       <div class="w-24 h-24 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center shrink-0 border border-gray-200">
         @if(user.avatarUrl)
           <img src="{{ user.avatarUrl }}" alt="Foto de {{ user.username }}" class="w-full h-full object-cover">
         @else
-          <span class="text-3xl font-bold text-blue-600 uppercase">
-            {{ user.initials }}
-          </span>
+          <span class="text-3xl font-bold text-blue-600 uppercase">{{ user.initials }}</span>
         @end
       </div>
 
@@ -83,7 +47,7 @@
       </div>
     </section>
 
-    <!-- Vídeos Publicados -->
+    <!-- Vídeos Publicados usando o mesmo componente -->
     <section class="mt-8">
       <h2 class="text-lg font-bold text-gray-900 mb-4">
         Vídeos Publicados ({{ user.videos.length }})
@@ -92,30 +56,12 @@
       @if(user.videos.length > 0)
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           @each(video in user.videos)
-            <div class="group bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col">
-              <a href="/videos/{{ video.id }}" class="aspect-[9/16] bg-black relative block">
-                <video src="{{ video.videoUrl }}" class="w-full h-full object-cover" muted preload="metadata"></video>
-              </a>
-              <div class="p-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <a href="/videos/{{ video.id }}" class="font-semibold text-sm text-gray-900 group-hover:text-blue-600 truncate block">
-                    {{ video.title }}
-                  </a>
-                  @if(video.category)
-                    <span class="text-xs text-gray-500">{{ video.category }}</span>
-                  @end
-                </div>
-
-                @if(auth.user && (auth.user.id === user.id || auth.user.role === 'admin'))
-                  <form action="/videos/{{ video.id }}/delete" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este vídeo?')">
-                    {{ csrfField() }}
-                    <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded transition">
-                      Excluir
-                    </button>
-                  </form>
-                @end
-              </div>
-            </div>
+            @component('components/video_card', {
+              video,
+              showAuthor: false,
+              canDelete: auth.user && (auth.user.id === user.id || auth.user.role === 'admin')
+            })
+            @end
           @end
         </div>
       @else
@@ -131,6 +77,5 @@
         </div>
       @end
     </section>
-  </main>
-</body>
-</html>
+  </div>
+@end

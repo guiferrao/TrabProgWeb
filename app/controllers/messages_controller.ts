@@ -18,7 +18,6 @@ export default class MessagesController {
       .preload('video')
       .orderBy('createdAt', 'desc')
 
-    // Marca as mensagens recebidas como lidas ao abrir a caixa de entrada
     await Message.query()
       .where('receiverId', user.id)
       .where('isRead', false)
@@ -30,13 +29,61 @@ export default class MessagesController {
     })
   }
 
+  async dock({ auth, response }: HttpContext) {
+    const user = auth.user!
+
+    const messages = await Message.query()
+      .where((query) => {
+        query.where('receiverId', user.id).orWhere('senderId', user.id)
+      })
+      .preload('sender')
+      .preload('receiver')
+      .preload('video')
+      .orderBy('createdAt', 'desc')
+
+    const unreadCount = messages.filter((m) => m.receiverId === user.id && !m.isRead).length
+
+    return response.json({
+      currentUserId: user.id,
+      unreadCount,
+      messages: messages.map((m) => ({
+        id: m.id,
+        subject: m.subject,
+        content: m.content,
+        isRead: m.isRead,
+        createdAt: m.createdAt.toFormat('dd/MM HH:mm'),
+        video: m.video ? { id: m.video.id, title: m.video.title } : null,
+        sender: {
+          id: m.sender.id,
+          name: m.sender.fullName || m.sender.username,
+          username: m.sender.username,
+        },
+        receiver: {
+          id: m.receiver.id,
+          name: m.receiver.fullName || m.receiver.username,
+          username: m.receiver.username,
+        },
+      })),
+    })
+  }
+
+  async markAsRead({ auth, response }: HttpContext) {
+    const user = auth.user!
+
+    await Message.query()
+      .where('receiverId', user.id)
+      .where('isRead', false)
+      .update({ isRead: true })
+
+    return response.json({ ok: true })
+  }
+
   async store({ auth, request, response }: HttpContext) {
     const sender = auth.user!
     const payload = await request.validateUsing(createMessageValidator)
 
-    // Impede que o usuário envie proposta para si mesmo
     if (payload.receiverId === sender.id) {
-      return response.redirect('/videos')
+      return response.redirect().back()
     }
 
     await Message.create({
@@ -48,6 +95,6 @@ export default class MessagesController {
       isRead: false,
     })
 
-    return response.redirect('/mensagens')
+    return response.redirect().back()
   }
 }

@@ -1,25 +1,5 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mensagens & Propostas</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-50 min-h-screen text-gray-900">
-  <!-- Barra de Navegação -->
-  <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-    <a href="/videos" class="text-lg font-bold text-blue-600">Feed de Serviços</a>
-    <div class="flex items-center gap-4">
-      <a href="/perfil" class="text-sm font-medium text-gray-700 hover:text-blue-600">Meu Perfil</a>
-      <form action="/logout" method="POST" class="inline">
-        {{ csrfField() }}
-        <button type="submit" class="text-sm font-medium text-red-600 hover:underline">Sair</button>
-      </form>
-    </div>
-  </header>
-
-  <main class="max-w-4xl mx-auto p-6">
+@component('components/layouts/main', { title: 'Mensagens & Propostas - Tinkedin' })
+  <div class="max-w-4xl mx-auto p-6">
     <div class="mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Mensagens & Propostas</h1>
       <p class="text-sm text-gray-500">Gerencie contatos de clientes e propostas de serviços enviadas.</p>
@@ -158,31 +138,32 @@
         </div>
       @end
     </section>
-  </main>
+  </div>
 
-  <script>
-    function switchTab(tab) {
-      const receivedPanel = document.getElementById('panel-received')
-      const sentPanel = document.getElementById('panel-sent')
-      const tabReceived = document.getElementById('tab-received')
-      const tabSent = document.getElementById('tab-sent')
+  @slot('scripts')
+    <script>
+      function switchTab(tab) {
+        const receivedPanel = document.getElementById('panel-received')
+        const sentPanel = document.getElementById('panel-sent')
+        const tabReceived = document.getElementById('tab-received')
+        const tabSent = document.getElementById('tab-sent')
 
-      if (tab === 'received') {
-        receivedPanel.classList.remove('hidden')
-        sentPanel.classList.add('hidden')
-        tabReceived.className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-600 text-blue-600'
-        tabSent.className = 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700'
-      } else {
-        sentPanel.classList.remove('hidden')
-        receivedPanel.classList.add('hidden')
-        tabSent.className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-600 text-blue-600'
-        tabReceived.className = 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700'
+        if (tab === 'received') {
+          receivedPanel.classList.remove('hidden')
+          sentPanel.classList.add('hidden')
+          tabReceived.className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-600 text-blue-600'
+          tabSent.className = 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700'
+        } else {
+          sentPanel.classList.remove('hidden')
+          receivedPanel.classList.add('hidden')
+          tabSent.className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-600 text-blue-600'
+          tabReceived.className = 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700'
+        }
       }
-    }
 
-    function toggleReply(id) {
-      document.getElementById(id).classList.toggle('hidden')
-    }
-  </script>
-</body>
-</html>
+      function toggleReply(id) {
+        document.getElementById(id).classList.toggle('hidden')
+      }
+    </script>
+  @end
+@end

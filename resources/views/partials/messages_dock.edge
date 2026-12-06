@@ -1,0 +1,372 @@
+@if(auth.user)
+  <div id="messages-dock" class="fixed bottom-0 right-6 z-50 w-80 sm:w-96 flex flex-col shadow-2xl rounded-t-xl">
+    <input type="hidden" id="dock-csrf" value="{{ request.csrfToken }}">
+
+    <!-- Bolinha azul de notificação no canto superior esquerdo -->
+    <span
+      id="dock-unread-dot"
+      class="hidden absolute -top-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-blue-500 ring-2 ring-white z-10"
+    ></span>
+
+    <!-- Cabeçalho da Gaveta (Sobe / Desce) -->
+    <div
+      id="dock-header"
+      onclick="toggleMessagesDock()"
+      class="w-full bg-white hover:bg-gray-50 text-gray-900 border border-b-0 border-gray-300 rounded-t-xl px-4 py-3 flex items-center justify-between transition-colors cursor-pointer select-none"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <!-- Botão Voltar (aparece apenas dentro de uma conversa) -->
+        <button
+          type="button"
+          id="dock-back-btn"
+          onclick="backToConversations(event)"
+          class="hidden p-1 -ml-1.5 rounded-full hover:bg-black/10 transition"
+          title="Voltar para conversas"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <span id="dock-title" class="font-semibold text-sm tracking-tight truncate">
+          Mensagens
+        </span>
+      </div>
+
+      <svg
+        id="dock-arrow"
+        class="w-4 h-4 shrink-0 transition-transform duration-200"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        viewBox="0 0 24 24"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+      </svg>
+    </div>
+
+    <!-- Corpo da Gaveta -->
+    <div
+      id="dock-panel"
+      class="hidden bg-white border-x border-gray-300 flex flex-col h-[420px]"
+    >
+      <!-- Tela 1: Lista de Conversas -->
+      <div id="dock-conversations" class="flex-1 overflow-y-auto divide-y divide-gray-100">
+        <p class="text-xs text-gray-400 text-center py-8">Carregando conversas...</p>
+      </div>
+
+      <!-- Tela 2: Chat Individual (Balões Esquerda / Direita) -->
+      <div id="dock-thread-view" class="hidden flex-1 flex flex-col min-h-0">
+        <div id="dock-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-gray-50/60"></div>
+
+        <!-- Campo de Envio Rápido estilo Messenger -->
+        <form onsubmit="sendDockMessage(event)" class="p-2.5 bg-white border-t border-gray-200 flex items-center gap-2">
+          <input
+            type="text"
+            id="dock-input"
+            required
+            autocomplete="off"
+            placeholder="Escreva uma mensagem..."
+            class="flex-1 px-3.5 py-2 bg-gray-100 hover:bg-gray-200/70 focus:bg-white border border-transparent focus:border-blue-600 rounded-full text-xs text-gray-900 focus:outline-none transition"
+          >
+          <button
+            type="submit"
+            id="dock-send-btn"
+            class="w-8 h-8 rounded-full bg-blue-700 hover:bg-blue-800 text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+            title="Enviar"
+          >
+            <svg class="w-3.5 h-3.5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let dockOpen = false
+    let dockHasUnread = false
+    let allDockMessages = []
+    let dockCurrentUserId = null
+    let activePartnerId = null
+    let activePartnerName = ''
+
+    function escapeHtml(text) {
+      if (!text) return ''
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+    }
+
+    function getInitials(name) {
+      if (!name) return 'US'
+      return name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((n) => n[0].toUpperCase())
+        .join('')
+    }
+
+    function setUnreadVisual(hasUnread) {
+      dockHasUnread = hasUnread
+      const header = document.getElementById('dock-header')
+      const dot = document.getElementById('dock-unread-dot')
+
+      if (hasUnread) {
+        dot.classList.remove('hidden')
+        header.className = 'w-full bg-blue-700 hover:bg-blue-800 text-white border border-b-0 border-blue-700 rounded-t-xl px-4 py-3 flex items-center justify-between transition-colors cursor-pointer select-none'
+      } else {
+        dot.classList.add('hidden')
+        header.className = 'w-full bg-white hover:bg-gray-50 text-gray-900 border border-b-0 border-gray-300 rounded-t-xl px-4 py-3 flex items-center justify-between transition-colors cursor-pointer select-none'
+      }
+    }
+
+    async function loadDockMessages() {
+      try {
+        const res = await fetch('/mensagens/dock', {
+          headers: { Accept: 'application/json' },
+        })
+        if (!res.ok) return
+
+        const data = await res.json()
+        allDockMessages = data.messages || []
+        dockCurrentUserId = data.currentUserId
+
+        if (!dockOpen) {
+          setUnreadVisual(data.unreadCount > 0)
+        }
+
+        renderConversationsList()
+
+        if (activePartnerId !== null) {
+          renderThread(activePartnerId)
+        }
+      } catch (e) {
+        console.error(e)
+      }
+    }
+
+    function renderConversationsList() {
+      const container = document.getElementById('dock-conversations')
+
+      if (!allDockMessages.length) {
+        container.innerHTML = '<p class="text-xs text-gray-500 text-center py-12">Nenhuma conversa ainda.</p>'
+        return
+      }
+
+      // Agrupa mensagens por pessoa (como vem ordenado do mais recente para o mais antigo, o 1º é o último contato)
+      const threadsMap = new Map()
+
+      for (const msg of allDockMessages) {
+        const isMine = msg.sender.id === dockCurrentUserId
+        const partner = isMine ? msg.receiver : msg.sender
+
+        if (!threadsMap.has(partner.id)) {
+          threadsMap.set(partner.id, {
+            partner,
+            lastMsg: msg,
+            isMine,
+            hasUnread: !isMine && !msg.isRead,
+          })
+        } else if (!isMine && !msg.isRead) {
+          threadsMap.get(partner.id).hasUnread = true
+        }
+      }
+
+      container.innerHTML = Array.from(threadsMap.values()).map(({ partner, lastMsg, isMine, hasUnread }) => {
+        const preview = isMine ? `Você: ${lastMsg.content}` : lastMsg.content
+        const serviceTag = lastMsg.subject && !lastMsg.subject.startsWith('Re:')
+          ? `<p class="text-[11px] font-medium text-blue-700 truncate mt-0.5">${escapeHtml(lastMsg.subject)}</p>`
+          : ''
+
+        return `
+          <button
+            type="button"
+            onclick="openChatThread(${partner.id}, '${escapeHtml(partner.name).replace(/'/g, "\\'")}')"
+            class="w-full px-3.5 py-3 flex items-center gap-3 hover:bg-gray-50 transition text-left cursor-pointer ${hasUnread ? 'bg-blue-50/50' : ''}"
+          >
+            <div class="relative w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
+              ${getInitials(partner.name)}
+              ${hasUnread ? '<span class="absolute top-0 right-0 w-2.5 h-2.5 bg-blue-600 ring-2 ring-white rounded-full"></span>' : ''}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs ${hasUnread ? 'font-bold text-gray-950' : 'font-semibold text-gray-900'} truncate">
+                  ${escapeHtml(partner.name)}
+                </span>
+                <span class="text-[10px] text-gray-400 shrink-0">${lastMsg.createdAt}</span>
+              </div>
+              ${serviceTag}
+              <p class="text-xs ${hasUnread ? 'font-semibold text-gray-800' : 'text-gray-500'} truncate mt-0.5">
+                ${escapeHtml(preview)}
+              </p>
+            </div>
+          </button>
+        `
+      }).join('')
+    }
+
+    function openChatThread(partnerId, partnerName) {
+      activePartnerId = partnerId
+      activePartnerName = partnerName
+
+      document.getElementById('dock-title').textContent = partnerName
+      document.getElementById('dock-back-btn').classList.remove('hidden')
+      document.getElementById('dock-conversations').classList.add('hidden')
+      document.getElementById('dock-thread-view').classList.remove('hidden')
+
+      renderThread(partnerId)
+      document.getElementById('dock-input').focus()
+    }
+
+    function backToConversations(event) {
+      if (event) event.stopPropagation()
+
+      activePartnerId = null
+      activePartnerName = ''
+
+      document.getElementById('dock-title').textContent = 'Mensagens'
+      document.getElementById('dock-back-btn').classList.add('hidden')
+      document.getElementById('dock-thread-view').classList.add('hidden')
+      document.getElementById('dock-conversations').classList.remove('hidden')
+      renderConversationsList()
+    }
+
+    function renderThread(partnerId) {
+      const box = document.getElementById('dock-messages')
+
+      // Filtra mensagens com essa pessoa e inverte para ordem cronológica (antigas em cima, novas embaixo)
+      const thread = allDockMessages
+        .filter((m) => m.sender.id === partnerId || m.receiver.id === partnerId)
+        .slice()
+        .reverse()
+
+      box.innerHTML = thread.map((msg) => {
+        const isMine = msg.sender.id === dockCurrentUserId
+        const showServiceHeader = msg.subject && !msg.subject.startsWith('Re:')
+
+        const serviceBanner = showServiceHeader
+          ? (msg.video
+              ? `<a href="/videos/${msg.video.id}" class="block mb-1.5 pb-1.5 border-b ${isMine ? 'border-blue-500/40 text-blue-100' : 'border-gray-200 text-blue-700'} text-[11px] font-semibold hover:underline">
+                   🎬 ${escapeHtml(msg.subject)}
+                 </a>`
+              : `<div class="mb-1.5 pb-1.5 border-b ${isMine ? 'border-blue-500/40 text-blue-100' : 'border-gray-200 text-gray-700'} text-[11px] font-semibold">
+                   ${escapeHtml(msg.subject)}
+                 </div>`)
+          : ''
+
+        if (isMine) {
+          // Mensagem enviada por você -> Direita (Azul)
+          return `
+            <div class="flex flex-col items-end ml-auto max-w-[82%]">
+              <div class="bg-blue-700 text-white rounded-2xl rounded-br-sm px-3.5 py-2 shadow-xs">
+                ${serviceBanner}
+                <p class="text-xs whitespace-pre-line break-words">${escapeHtml(msg.content)}</p>
+              </div>
+              <span class="text-[10px] text-gray-400 mt-0.5 mr-1">${msg.createdAt}</span>
+            </div>
+          `
+        } else {
+          // Mensagem recebida -> Esquerda (Cinza)
+          return `
+            <div class="flex flex-col items-start max-w-[82%]">
+              <div class="bg-white border border-gray-200 text-gray-900 rounded-2xl rounded-bl-sm px-3.5 py-2 shadow-xs">
+                ${serviceBanner}
+                <p class="text-xs whitespace-pre-line break-words">${escapeHtml(msg.content)}</p>
+              </div>
+              <span class="text-[10px] text-gray-400 mt-0.5 ml-1">${msg.createdAt}</span>
+            </div>
+          `
+        }
+      }).join('')
+
+      // Rola automaticamente para a última mensagem
+      box.scrollTop = box.scrollHeight
+    }
+
+    async function sendDockMessage(event) {
+      event.preventDefault()
+      if (activePartnerId === null) return
+
+      const input = document.getElementById('dock-input')
+      const btn = document.getElementById('dock-send-btn')
+      const content = input.value.trim()
+      if (!content) return
+
+      const csrf = document.getElementById('dock-csrf').value
+
+      // Pega o contexto do último tópico/vídeo da conversa, se existir
+      const lastInThread = allDockMessages.find(
+        (m) => m.sender.id === activePartnerId || m.receiver.id === activePartnerId
+      )
+      const baseSubject = lastInThread ? lastInThread.subject : 'Mensagem direta'
+      const subject = baseSubject.startsWith('Re:') ? baseSubject : `Re: ${baseSubject}`
+
+      const formBody = new URLSearchParams()
+      formBody.append('_csrf', csrf)
+      formBody.append('receiverId', String(activePartnerId))
+      if (lastInThread && lastInThread.video) {
+        formBody.append('videoId', String(lastInThread.video.id))
+      }
+      formBody.append('subject', subject)
+      formBody.append('content', content)
+
+      input.value = ''
+      btn.disabled = true
+
+      try {
+        await fetch('/mensagens', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRF-TOKEN': csrf,
+          },
+          body: formBody.toString(),
+        })
+        await loadDockMessages()
+      } finally {
+        btn.disabled = false
+        input.focus()
+      }
+    }
+
+    function toggleMessagesDock() {
+      const panel = document.getElementById('dock-panel')
+      const arrow = document.getElementById('dock-arrow')
+
+      dockOpen = !dockOpen
+
+      if (dockOpen) {
+        panel.classList.remove('hidden')
+        arrow.classList.add('rotate-180')
+
+        if (dockHasUnread) {
+          setUnreadVisual(false)
+          allDockMessages = allDockMessages.map((m) =>
+            m.receiver.id === dockCurrentUserId ? { ...m, isRead: true } : m
+          )
+          renderConversationsList()
+
+          const csrf = document.getElementById('dock-csrf').value
+          fetch('/mensagens/ler', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': csrf,
+            },
+          }).catch(() => {})
+        }
+      } else {
+        panel.classList.add('hidden')
+        arrow.classList.remove('rotate-180')
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadDockMessages)
+  </script>
+@end

@@ -38,6 +38,8 @@ router
     router.post('/videos/:id/delete', [VideosController, 'destroy']).as('videos.destroy')
     router.get('/mensagens', [MessagesController, 'index']).as('messages.index')
     router.post('/mensagens', [MessagesController, 'store']).as('messages.store')
+    router.get('/mensagens/dock', [MessagesController, 'dock']).as('messages.dock')
+    router.post('/mensagens/ler', [MessagesController, 'markAsRead']).as('messages.read')
   })
   .use(middleware.auth())
 
