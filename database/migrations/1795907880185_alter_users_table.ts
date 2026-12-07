@@ -6,14 +6,12 @@ export default class extends BaseSchema {
   async up() {
     this.schema.alterTable(this.tableName, (table) => {
       table.string('avatar_url').nullable()
-      table.text('bio').nullable()
     })
   }
 
   async down() {
     this.schema.alterTable(this.tableName, (table) => {
       table.dropColumn('avatar_url')
-      table.dropColumn('bio')
     })
   }
 }
