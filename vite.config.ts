@@ -18,6 +18,19 @@ export default defineConfig({
   ],
 
   server: {
+    fs: {
+      // Setting deny replaces Vite's default list.
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem,key,p12,pfx,cer,der}',
+        '.npmrc',
+        '.yarnrc.yml',
+        '**/.git/**',
+        '**/storage/videos/**',
+        '**/tmp/db.sqlite3*',
+      ],
+    },
     watch: {
       ignored: ['**/storage/**', '**/tmp/**'],
     },

@@ -1,4 +1,5 @@
 import Message from '#models/message'
+import Video from '#models/video'
 import { createMessageValidator } from '#validators/message'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -9,13 +10,13 @@ export default class MessagesController {
     const receivedMessages = await Message.query()
       .where('receiverId', user.id)
       .preload('sender')
-      .preload('video')
+      .preload('video', (query) => query.withScopes((scopes) => scopes.viewableBy(user)))
       .orderBy('createdAt', 'desc')
 
     const sentMessages = await Message.query()
       .where('senderId', user.id)
       .preload('receiver')
-      .preload('video')
+      .preload('video', (query) => query.withScopes((scopes) => scopes.viewableBy(user)))
       .orderBy('createdAt', 'desc')
 
     await Message.query()
@@ -38,7 +39,7 @@ export default class MessagesController {
       })
       .preload('sender')
       .preload('receiver')
-      .preload('video')
+      .preload('video', (query) => query.withScopes((scopes) => scopes.viewableBy(user)))
       .orderBy('createdAt', 'desc')
 
     const unreadCount = messages.filter((m) => m.receiverId === user.id && !m.isRead).length
@@ -84,6 +85,13 @@ export default class MessagesController {
 
     if (payload.receiverId === sender.id) {
       return response.redirect().back()
+    }
+
+    if (payload.videoId) {
+      await Video.query()
+        .where('id', payload.videoId)
+        .withScopes((scopes) => scopes.viewableBy(sender))
+        .firstOrFail()
     }
 
     await Message.create({

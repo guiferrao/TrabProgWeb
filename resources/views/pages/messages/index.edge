@@ -80,8 +80,8 @@
               <form id="reply-{{ msg.id }}" action="/mensagens" method="POST" class="hidden mt-3 space-y-2 pt-3 border-t border-gray-100">
                 {{ csrfField() }}
                 <input type="hidden" name="receiverId" value="{{ msg.sender.id }}">
-                @if(msg.videoId)
-                  <input type="hidden" name="videoId" value="{{ msg.videoId }}">
+                @if(msg.video)
+                  <input type="hidden" name="videoId" value="{{ msg.video.id }}">
                 @end
                 <input type="hidden" name="subject" value="Re: {{ msg.subject }}">
                 <textarea

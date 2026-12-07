@@ -118,6 +118,10 @@ export default defineConfig({
       pattern: 'public/**',
       reloadServer: false,
     },
+    {
+      pattern: 'tmp/.gitkeep',
+      reloadServer: false,
+    },
   ],
 
   /*

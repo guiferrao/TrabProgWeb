@@ -1,7 +1,12 @@
 import Video from '#models/video'
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
-import { unlink } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { stat, unlink } from 'node:fs/promises'
+import { extname } from 'node:path'
+
+const videoDirectory = 'storage/videos'
 
 export default class VideosController {
   async create({ view }: HttpContext) {
@@ -16,12 +21,13 @@ export default class VideosController {
       extnames: ['mp4', 'webm'],
     })
 
-    if (!videoFile) {
+    const extension = videoFile?.extname
+    if (!videoFile?.isValid || (extension !== 'mp4' && extension !== 'webm')) {
       return response.badRequest('Por favor, envie um arquivo de vídeo válido (MP4 ou WebM).')
     }
 
-    const fileName = `${new Date().getTime()}.${videoFile.extname}`
-    await videoFile.move(app.makePath('public/uploads'), { name: fileName })
+    const fileName = `${randomUUID()}.${extension}`
+    await videoFile.move(app.makePath(videoDirectory), { name: fileName })
 
     const user = auth.user!
     await user.related('videos').create({
@@ -29,7 +35,7 @@ export default class VideosController {
       description: data.description,
       category: data.category,
       visibility: data.visibility || 'public',
-      videoUrl: `/uploads/${fileName}`,
+      videoUrl: fileName,
     })
 
     return response.redirect('/videos')
@@ -46,8 +52,8 @@ export default class VideosController {
     if (search) {
       query.andWhere((q) => {
         q.where('title', 'like', `%${search}%`)
-         .orWhere('category', 'like', `%${search}%`)
-         .orWhere('description', 'like', `%${search}%`)
+          .orWhere('category', 'like', `%${search}%`)
+          .orWhere('description', 'like', `%${search}%`)
       })
     }
 
@@ -55,9 +61,12 @@ export default class VideosController {
     return view.render('pages/videos/index', { videos, search })
   }
 
-  async show({ params, view }: HttpContext) {
+  async show({ params, auth, response, view }: HttpContext) {
+    response.header('Cache-Control', 'private, no-store')
+
     const video = await Video.query()
       .where('id', params.id)
+      .withScopes((scopes) => scopes.viewableBy(auth.user))
       .preload('user')
       .firstOrFail()
 
@@ -65,6 +74,47 @@ export default class VideosController {
     await video.save()
 
     return view.render('pages/videos/show', { video })
+  }
+
+  async media({ params, auth, request, response }: HttpContext) {
+    response.header('Cache-Control', 'private, no-store')
+
+    const video = await Video.query()
+      .where('id', params.id)
+      .withScopes((scopes) => scopes.viewableBy(auth.user))
+      .firstOrFail()
+
+    const filePath = app.makePath(videoDirectory, video.videoUrl)
+    response.header('Accept-Ranges', 'bytes')
+
+    const range =
+      request.method() === 'GET' && !request.header('if-range')
+        ? /^bytes=(\d*)-(\d*)$/i.exec(request.header('range') ?? '')
+        : null
+
+    if (!range || (!range[1] && !range[2])) {
+      return response.download(filePath, false)
+    }
+
+    const file = await stat(filePath).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null
+      throw error
+    })
+    if (!file?.isFile()) return response.notFound()
+
+    const [, startText, endText] = range
+    const start = startText ? Number(startText) : Math.max(file.size - Number(endText), 0)
+    const end = startText && endText ? Math.min(Number(endText), file.size - 1) : file.size - 1
+
+    if (start > end) {
+      response.header('Content-Range', `bytes */${file.size}`)
+      return response.status(416).send(null)
+    }
+
+    response.type(extname(filePath))
+    response.header('Content-Range', `bytes ${start}-${end}/${file.size}`)
+    response.header('Content-Length', end - start + 1)
+    return response.status(206).stream(createReadStream(filePath, { start, end }))
   }
 
   async adminIndex({ view }: HttpContext) {
@@ -80,10 +130,11 @@ export default class VideosController {
       return response.redirect('/videos')
     }
 
-    if (video.videoUrl) {
-      const relativePath = video.videoUrl.replace(/^\//, '')
-      await unlink(app.makePath('public', relativePath)).catch(() => {})
-    }
+    await unlink(app.makePath(videoDirectory, video.videoUrl)).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error
+      }
+    )
 
     await video.delete()
 

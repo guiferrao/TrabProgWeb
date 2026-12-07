@@ -51,7 +51,7 @@ export default class ProfilesController {
     const user = await User.query()
       .where('username', params.username)
       .preload('videos', (query) => {
-        query.orderBy('createdAt', 'desc')
+        query.where('visibility', 'public').orderBy('createdAt', 'desc')
       })
       .firstOrFail()
 

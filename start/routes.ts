@@ -52,12 +52,15 @@ router
 
 router.get('/videos', [VideosController, 'index'])
 router.get('/videos/:id', [VideosController, 'show'])
+router.get('/videos/:id/media', [VideosController, 'media']).as('videos.media')
 router.get('/perfil/:username', [ProfilesController, 'show']).as('profile.show')
 
 router
   .group(() => {
     router.get('/admin/videos', [VideosController, 'adminIndex'])
-    router.post('/admin/videos/:id/delete', [VideosController, 'destroy']).as('admin.videos.destroy')
+    router
+      .post('/admin/videos/:id/delete', [VideosController, 'destroy'])
+      .as('admin.videos.destroy')
     router.get('/admin/users', [UsersAdminController, 'index'])
   })
   .use([middleware.auth(), middleware.admin()])

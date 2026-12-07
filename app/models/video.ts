@@ -1,9 +1,18 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
+import { BaseModel, column, belongsTo, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import User from '#models/user'
 
 export default class Video extends BaseModel {
+  static viewableBy = scope((query, viewer?: Pick<User, 'id' | 'role'>) => {
+    if (viewer?.role === 'admin') return
+
+    query.where((visible) => {
+      visible.whereIn('visibility', ['public', 'unlisted'])
+      if (viewer) visible.orWhere('userId', viewer.id)
+    })
+  })
+
   @column({ isPrimary: true })
   declare id: number
 

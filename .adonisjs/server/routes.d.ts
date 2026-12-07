@@ -22,6 +22,7 @@ export type ScannedRoutes = {
     'videos.store': { paramsTuple?: []; params?: {} }
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'videos.media': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'profile.show': { paramsTuple: [ParamValue]; params: {'username': ParamValue} }
     'videos.admin_index': { paramsTuple?: []; params?: {} }
     'admin.videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -38,6 +39,7 @@ export type ScannedRoutes = {
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'videos.media': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'profile.show': { paramsTuple: [ParamValue]; params: {'username': ParamValue} }
     'videos.admin_index': { paramsTuple?: []; params?: {} }
     'users_admin.index': { paramsTuple?: []; params?: {} }
@@ -53,6 +55,7 @@ export type ScannedRoutes = {
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'videos.media': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'profile.show': { paramsTuple: [ParamValue]; params: {'username': ParamValue} }
     'videos.admin_index': { paramsTuple?: []; params?: {} }
     'users_admin.index': { paramsTuple?: []; params?: {} }

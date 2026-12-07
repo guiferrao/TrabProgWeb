@@ -1,6 +1,6 @@
 <div class="video-card bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
   <a href="/videos/{{ video.id }}" class="block relative bg-black aspect-[9/16] max-h-96 group">
-    <video src="{{ video.videoUrl }}" class="w-full h-full object-cover pointer-events-none" muted loop playsinline preload="metadata"></video>
+    <video src="/videos/{{ video.id }}/media" class="w-full h-full object-cover pointer-events-none" muted loop playsinline preload="metadata"></video>
     <span class="preview-badge hidden absolute top-3 right-3 bg-black/70 text-white text-[11px] font-medium px-2 py-0.5 rounded-full">
       ▶ Prévia
     </span>

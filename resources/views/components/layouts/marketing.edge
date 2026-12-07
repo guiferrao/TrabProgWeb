@@ -22,14 +22,14 @@
         <div class="header__right">
           @!themeToggle()
           @if(auth?.user)
-            @link({ route: 'dashboard', class: 'btn btn--primary btn--sm' })
-              Dashboard
+            @link({ route: 'videos.index', class: 'btn btn--primary btn--sm' })
+              Vídeos
             @end
           @else
             @link({ route: 'session.create', class: 'btn btn--ghost btn--sm' })
               Sign in
             @end
-            @link({ route: 'new_account.create', class: 'btn btn--primary btn--sm' })
+            @link({ route: 'registers.create', class: 'btn btn--primary btn--sm' })
               Get started
             @end
           @end
